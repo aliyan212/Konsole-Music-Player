@@ -1,0 +1,12 @@
+# Compiled Java classes
+*.class
+
+# macOS / IDE metadata
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Keep songs directory, ignore local audio files
+songs/*
+!songs/.gitkeep
