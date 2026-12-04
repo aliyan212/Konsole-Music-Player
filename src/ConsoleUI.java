@@ -16,6 +16,7 @@ public class ConsoleUI {
     private final AudioPlayer player;
     private final Scanner scanner;
     private String statusMessage;
+    private volatile boolean atMainMenu;
 
     public ConsoleUI(PlaylistDLL playlist, AudioPlayer player, String initialStatus) {
         this.playlist = playlist;
@@ -32,9 +33,10 @@ public class ConsoleUI {
 
         boolean running = true;
         while (running) {
-            renderDashboard();
-            System.out.print(BOLD + "  Enter choice: " + RESET);
+            renderDashboardPrompt();
+            atMainMenu = true;
             String choice = scanner.nextLine().trim();
+            atMainMenu = false;
 
             switch (choice) {
                 case "1" -> handleNext();
@@ -103,18 +105,33 @@ public class ConsoleUI {
         };
     }
 
-    private void handleTrackEnd() {
+    private synchronized void handleTrackEnd() {
         if (playlist.getRepeatMode() == PlaylistDLL.RepeatMode.ONE) {
             Song curr = playlist.getCurrentSong();
             if (curr != null) {
                 player.play(curr);
+                statusMessage = GREEN + "Repeating: " + curr.getTitle() + RESET;
             }
         } else {
             Song next = playlist.next();
             if (next != null) {
-                player.play(next);
+                boolean ok = player.play(next);
+                statusMessage = ok
+                        ? GREEN + "Now playing: " + next.getTitle() + RESET
+                        : RED + "Audio file missing on disk: " + next.getFilePath() + RESET;
+            } else {
+                statusMessage = YELLOW + "Reached end of playlist." + RESET;
             }
         }
+        if (atMainMenu) {
+            renderDashboardPrompt();
+        }
+    }
+
+    private synchronized void renderDashboardPrompt() {
+        renderDashboard();
+        System.out.print(BOLD + "  Enter choice: " + RESET);
+        System.out.flush();
     }
 
     private void handleAddSong() {
@@ -215,7 +232,7 @@ public class ConsoleUI {
         }
     }
 
-    private void renderDashboard() {
+    private synchronized void renderDashboard() {
         System.out.print("\u001B[2J\u001B[H");
         Song curr = playlist.getCurrentSong();
         Song prev = playlist.getPreviousSong();
