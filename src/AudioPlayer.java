@@ -50,10 +50,15 @@ public class AudioPlayer {
 
             Thread watcher = new Thread(() -> {
                 try {
-                    int exitCode = proc.waitFor();
+                    proc.waitFor();
                     Runnable callback = null;
                     synchronized (AudioPlayer.this) {
-                        if (currentProcess == proc && exitCode == 0 && !manualStop) {
+                        // Track ended on its own: advance/repeat whatever exit
+                        // code the player returned. Some players exit non-zero
+                        // even after playing fine, and gating on 0 would stall
+                        // the queue silently. Skips are filtered out by the
+                        // identity check and manualStop flag.
+                        if (currentProcess == proc && !manualStop) {
                             currentProcess = null;
                             isPaused = false;
                             callback = onTrackEnd;
