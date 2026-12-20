@@ -128,22 +128,56 @@ public class AudioLoader {
             }
         }
 
-        // Fallback to filename parsing ("Artist - Title.mp3") if ID3 tags are empty
+        // Cross-check tags against the filename ("Artist - Title.mp3").
+        // Downloaded files often have the title/artist tags swapped, which the
+        // queue's "title - artist" line hides but the dashboard labels expose.
+        // If the tags match the filename parts in the opposite orientation,
+        // trust the filename and swap them back. Missing fields are filled
+        // from whichever filename part they don't already match.
         String rawName = file.getFileName().toString();
         int dotIdx = rawName.lastIndexOf('.');
         String baseName = (dotIdx > 0) ? rawName.substring(0, dotIdx) : rawName;
+        String[] parts = baseName.split(" - ", 2);
 
-        if (title == null || artist == null) {
-            String[] parts = baseName.split(" - ", 2);
-            if (parts.length == 2) {
-                if (artist == null) artist = parts[0].trim();
-                if (title == null) title = parts[1].trim();
+        if (parts.length == 2) {
+            String fileArtist = parts[0].trim();
+            String fileTitle = parts[1].trim();
+            boolean titleLooksLikeArtist = matchesPart(title, fileArtist);
+            boolean artistLooksLikeTitle = matchesPart(artist, fileTitle);
+            boolean tagsAlreadyMatchFilename = matchesPart(title, fileTitle)
+                    && matchesPart(artist, fileArtist);
+
+            if (titleLooksLikeArtist && artistLooksLikeTitle && !tagsAlreadyMatchFilename) {
+                String tmp = title;
+                title = artist;
+                artist = tmp;
+            } else if (titleLooksLikeArtist && artist == null && !matchesPart(title, fileTitle)) {
+                artist = fileArtist;
+                title = fileTitle;
+            } else if (artistLooksLikeTitle && title == null && !matchesPart(artist, fileArtist)) {
+                artist = fileArtist;
+                title = fileTitle;
             } else {
-                if (title == null) title = baseName.trim();
-                if (artist == null) artist = "Unknown Artist";
+                if (artist == null) artist = fileArtist;
+                if (title == null) title = fileTitle;
             }
+        } else {
+            if (title == null) title = baseName.trim();
+            if (artist == null) artist = "Unknown Artist";
         }
         return new SongData(title, artist, album, duration, absPath);
+    }
+
+    // Loose comparison for tag-vs-filename matching: ignores case, spacing and
+    // punctuation, and allows one side to contain the other (track numbers,
+    // "(Official Video)" suffixes, featured artists, etc.).
+    private static boolean matchesPart(String tag, String filenamePart) {
+        if (tag == null || filenamePart == null) {
+            return false;
+        }
+        String a = tag.toLowerCase().replaceAll("[^a-z0-9]", "");
+        String b = filenamePart.toLowerCase().replaceAll("[^a-z0-9]", "");
+        return !a.isEmpty() && !b.isEmpty() && (a.contains(b) || b.contains(a));
     }
 
     private static int parseRoundedSeconds(String value) {
