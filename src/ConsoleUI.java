@@ -57,7 +57,27 @@ public class ConsoleUI {
         }
     }
 
+    // In repeat-ONE, Next/Previous restart the current song instead of moving.
+    // Press [4] to leave repeat-ONE if you want to skip to another track.
+    private boolean restartIfRepeatOne() {
+        if (playlist.getRepeatMode() != PlaylistDLL.RepeatMode.ONE) {
+            return false;
+        }
+        Song curr = playlist.getCurrentSong();
+        if (curr == null) {
+            return false;
+        }
+        boolean ok = player.play(curr);
+        statusMessage = ok
+                ? GREEN + "Restarting: " + curr.getTitle() + RESET
+                : RED + "Audio file missing on disk: " + curr.getFilePath() + RESET;
+        return true;
+    }
+
     private void handleNext() {
+        if (restartIfRepeatOne()) {
+            return;
+        }
         Song next = playlist.next();
         if (next == null) {
             player.stop();
@@ -71,6 +91,9 @@ public class ConsoleUI {
     }
 
     private void handlePrev() {
+        if (restartIfRepeatOne()) {
+            return;
+        }
         Song prev = playlist.prev();
         if (prev == null) {
             statusMessage = YELLOW + "Already at the first song (Enable Repeat to wrap to tail)." + RESET;

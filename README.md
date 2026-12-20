@@ -11,7 +11,7 @@ A lightweight, cross-platform terminal music player built in Java with queue man
 - **Three Repeat Modes (`[4] Repeat`)**
   - **OFF**: Stops at the end of the queue
   - **ALL**: Loops the entire playlist
-  - **ONE**: Loops the current track continuously
+  - **ONE**: Loops the current track continuously; Next/Previous restart it instead of moving (press `4` to leave repeat-ONE and skip)
 - **Now Playing Dashboard**
   - Displays `Title`, `Artist`, `Album`, duration, playback status, and `Previous` / `Up Next` previews
 - **Folder & File Loading**
